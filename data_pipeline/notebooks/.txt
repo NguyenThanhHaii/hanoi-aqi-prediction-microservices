@@ -1,0 +1,125 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# 1. Đọc dữ liệu đã qua Feature Engineering
+df = pd.read_csv('../data/hanoi_pm25_ml_ready.csv')
+df['date'] = pd.to_datetime(df['date'])
+df = df.set_index('date').sort_index()
+
+# 2. TÁCH ĐẶC TRƯNG (X) VÀ NHÃN (y)
+target_col = 'pm25'
+X = df.drop(columns=[target_col])
+y = df[target_col]
+
+print(f"Tổng số ngày: {len(df)}")
+print(f"Số lượng đặc trưng (Features): {X.shape[1]}")
+
+# 3. CHIA TẬP DỮ LIỆU BẰNG MASK THỜI GIAN
+# Tập Train (Huấn luyện): Từ 2020 đến hết 2024 (5 năm học quy luật)
+train_mask = (X.index < '2025-01-01')
+
+# Tập Validation (Xác thực): Năm 2025 (Để tinh chỉnh siêu tham số, tránh Overfitting)
+val_mask = (X.index >= '2025-01-01') & (X.index < '2026-01-01')
+
+# Tập Test (Kiểm thử): Từ đầu 2026 đến nay (Để báo cáo độ chính xác cuối cùng)
+test_mask = (X.index >= '2026-01-01')
+
+X_train, y_train = X[train_mask], y[train_mask]
+X_val, y_val = X[val_mask], y[val_mask]
+X_test, y_test = X[test_mask], y[test_mask]
+
+# TRỰC QUAN HÓA KIỂM TRA VIỆC CHIA TẬP
+plt.figure(figsize=(15, 5))
+plt.plot(y_train.index, y_train, label='Train (2020-2024)', color='tab:blue', alpha=0.7)
+plt.plot(y_val.index, y_val, label='Validation (2025)', color='tab:orange', alpha=0.8)
+plt.plot(y_test.index, y_test, label='Test (2026)', color='tab:green', linewidth=2)
+plt.title("Phân chia tập dữ liệu theo Trình tự Thời gian (Time-Series Split)", fontsize=15, fontweight='bold')
+plt.ylabel("PM2.5")
+plt.legend()
+plt.show()
+
+print(f"Kích thước Train: {len(X_train)} ngày ({len(X_train)/len(df)*100:.1f}%)")
+print(f"Kích thước Val: {len(X_val)} ngày ({len(X_val)/len(df)*100:.1f}%)")
+print(f"Kích thước Test: {len(X_test)} ngày ({len(X_test)/len(df)*100:.1f}%)")
+
+from sklearn.preprocessing import MinMaxScaler
+import joblib
+import os
+
+# 1. Khởi tạo Scaler
+scaler = MinMaxScaler()
+
+# 2. CHỈ FIT TRÊN TẬP TRAIN (Chống rò rỉ dữ liệu tương lai)
+X_train_scaled = scaler.fit_transform(X_train)
+
+# 3. TRANSFORM LÊN VAL VÀ TEST
+X_val_scaled = scaler.transform(X_val)
+X_test_scaled = scaler.transform(X_test)
+
+# sklearn trả về Numpy Array, ta bọc lại thành Pandas DataFrame cho dễ nhìn
+X_train_scaled = pd.DataFrame(X_train_scaled, columns=X.columns, index=X_train.index)
+X_val_scaled = pd.DataFrame(X_val_scaled, columns=X.columns, index=X_val.index)
+X_test_scaled = pd.DataFrame(X_test_scaled, columns=X.columns, index=X_test.index)
+
+# 4. LƯU MỌI THỨ VÀO Ổ CỨNG
+# Tạo thư mục con 'processed_data' để chứa các tập Train/Val/Test
+os.makedirs('../data/processed_data', exist_ok=True)
+
+X_train_scaled.to_csv('../data/processed_data/X_train.csv')
+y_train.to_csv('../data/processed_data/y_train.csv')
+
+X_val_scaled.to_csv('../data/processed_data/X_val.csv')
+y_val.to_csv('../data/processed_data/y_val.csv')
+
+X_test_scaled.to_csv('../data/processed_data/X_test.csv')
+y_test.to_csv('../data/processed_data/y_test.csv')
+
+# 5. LƯU BỘ SCALER ĐỂ MANG LÊN BACKEND SPRING BOOT
+# Thư mục ml_service sẽ là nơi chứa API chạy model sau này
+os.makedirs('../ml_service/models', exist_ok=True)
+joblib.dump(scaler, '../ml_service/models/feature_scaler.pkl')
+
+print("\n[HOÀN TẤT] Đã chuẩn hóa và lưu thành công 6 file dữ liệu cùng với feature_scaler.pkl!")
+print(X_train_scaled.head(2))
+
+from sklearn.preprocessing import RobustScaler # MinMaxScaler, StandardScaler
+import joblib
+import os
+
+# 1. Khởi tạo Scaler kháng nhiễu (RobustScaler)
+scaler = RobustScaler()
+
+# 2. CHỈ FIT TRÊN TẬP TRAIN (Học Median và IQR của quá khứ)
+X_train_scaled = scaler.fit_transform(X_train)
+
+# 3. TRANSFORM LÊN VAL VÀ TEST
+X_val_scaled = scaler.transform(X_val)
+X_test_scaled = scaler.transform(X_test)
+
+# sklearn trả về Numpy Array, ta bọc lại thành Pandas DataFrame cho dễ nhìn
+X_train_scaled = pd.DataFrame(X_train_scaled, columns=X.columns, index=X_train.index)
+X_val_scaled = pd.DataFrame(X_val_scaled, columns=X.columns, index=X_val.index)
+X_test_scaled = pd.DataFrame(X_test_scaled, columns=X.columns, index=X_test.index)
+
+# 4. LƯU MỌI THỨ VÀO Ổ CỨNG
+# Tạo thư mục con 'processed_data' để chứa các tập Train/Val/Test
+os.makedirs('../data/processed_data', exist_ok=True)
+
+X_train_scaled.to_csv('../data/processed_data/X_train.csv')
+y_train.to_csv('../data/processed_data/y_train.csv')
+
+X_val_scaled.to_csv('../data/processed_data/X_val.csv')
+y_val.to_csv('../data/processed_data/y_val.csv')
+
+X_test_scaled.to_csv('../data/processed_data/X_test.csv')
+y_test.to_csv('../data/processed_data/y_test.csv')
+
+# 5. LƯU BỘ SCALER ĐỂ MANG LÊN BACKEND SPRING BOOT
+# Thư mục ml_service sẽ là nơi chứa API chạy model sau này
+os.makedirs('../ml_service/models', exist_ok=True)
+joblib.dump(scaler, '../ml_service/models/feature_scaler.pkl')
+
+print("\n[HOÀN TẤT] Đã chuẩn hóa và lưu thành công 6 file dữ liệu cùng với feature_scaler.pkl!")
+X_train_scaled.head(10)

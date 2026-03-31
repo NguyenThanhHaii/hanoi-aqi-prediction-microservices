@@ -1,0 +1,13 @@
+# --- Web Framework & Data Validation ---
+fastapi>=0.109.0
+uvicorn>=0.27.0
+pydantic>=2.6.0
+
+# --- Core ML & Data (Bê y nguyên từ lúc Train để đảm bảo an toàn file .pkl) ---
+pandas>=2.0.0,<2.2.0
+numpy>=1.24.0,<1.26.0
+scikit-learn>=1.2.2,<1.4.0
+lightgbm>=4.0.0
+xgboost>=2.0.0
+joblib>=1.3.0
+holidays>=0.38

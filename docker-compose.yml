@@ -1,0 +1,62 @@
+services:
+  # 1. Trạm Cơ sở dữ liệu
+  db:
+    image: postgres:16
+    container_name: pm25_postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: pm25db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  # 2. Giao diện quản lý DB (Tùy chọn, để xem dữ liệu cho dễ)
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: pm25_pgadmin_web
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD}
+    ports:
+      - "5050:80"
+    depends_on:
+      - db
+
+  # 3. Trạm Trí tuệ Nhân tạo (Python)
+  ai-service:
+    build: ./ml_service # <-- Thay bằng tên thư mục AI của bạn
+    container_name: pm25_ai_service
+    restart: always
+    ports:
+      - "8000:8000"
+
+  # 4. Trạm Backend Tổng tư lệnh (Java)
+  backend-service:
+    build: ./backend_service/pm25-backend # <-- Thay bằng tên thư mục Spring Boot của bạn
+    container_name: pm25_backend_service
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      # Dòng này BẮT BUỘC phải có mặt để bơm mật khẩu cho Spring Boot
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      - db
+      - ai-service
+
+  # 5. Trạm Giao diện Người dùng (React)
+  frontend-service:
+    build: ./frontend_app/pm25-frontend # <-- Tên thư mục React của bạn
+    container_name: pm25_frontend_web
+    restart: always
+    ports:
+      - "80:80" # Chạy thẳng ở cổng 80 (không cần gõ port trên trình duyệt)
+    depends_on:
+      - backend-service
+
+volumes:
+  pgdata:

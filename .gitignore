@@ -1,0 +1,22 @@
+# 1. Bỏ qua thư viện và môi trường
+node_modules/
+venv/
+env/
+.env
+__pycache__/
+
+# 2. Bỏ qua dữ liệu thô và mô hình nặng (Chỉ đưa code lên)
+data/*.csv
+data/*.xlsx
+*.pkl
+*.h5
+
+# 3. Bỏ qua file build của Java Spring Boot
+target/
+.mvn/
+*.jar
+
+# 4. Bỏ qua file rác của hệ điều hành
+.DS_Store
+Thumbs.db
+.ipynb_checkpoints/

@@ -1,0 +1,20 @@
+# Data Manipulation & EDA
+pandas>=2.0.0,<2.2.0
+numpy>=1.24.0,<1.26.0
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# API & Requests
+openmeteo-requests>=1.6.0,<1.7.0
+requests-cache>=1.1.0
+retry-requests>=2.0.0
+
+# Machine Learning & Features
+scikit-learn>=1.2.2,<1.4.0
+xgboost>=2.0.0
+lightgbm>=4.0.0
+shap>=0.44.0
+holidays>=0.38
+
+# Jupyter Environment
+jupyterlab>=4.0.0

@@ -1,0 +1,14 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: pm25-backend
+  datasource:
+    url: jdbc:postgresql://db:5432/pm25db
+    username: postgres
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: update
+    show-sql: true
